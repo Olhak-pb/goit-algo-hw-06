@@ -1,20 +1,23 @@
-"""A terminal-based assistant bot that allows users to add, change and view contacts"""
+from address_book import AddressBook, Record
+
+
+
 
 def input_error(func):
     """Decorator that handles user input errors for command handlers."""
 
     def inner(*args, **kwargs):
-        try: 
+        try:
             return func(*args, **kwargs)
-        except ValueError:
-            return "Give me name and phone please."
+        except ValueError as e:
+            return str(e) or "Give me name and phone please."
         except IndexError:
             return "Enter the argument for the command"
         except KeyError:
             return "Contact not found"
     return inner
 
-        
+
 def parse_input(user_input: str) -> tuple[str, list[str]]:
     """Function that prepares user input for the next steps"""
     parts = user_input.strip().split()
@@ -25,38 +28,54 @@ def parse_input(user_input: str) -> tuple[str, list[str]]:
     return command, args
 
 @input_error
-def add_contact(args: list[str], contacts: dict[str, str]) -> str:
+def add_contact(args: list[str], book: AddressBook) -> str:
     """Function that allows creating and saving a contact with name and phone number"""
     name, phone = args
-    contacts[name] = phone
+
+    record = book.find(name)
+    if record is None:
+        record = Record(name)
+        book.add_record(record)
+
+    record.add_phone(phone)
     return "Contact added"
 
 @input_error
-def change_contact(args: list[str], contacts: dict[str, str]) -> str:
+def change_contact(args: list[str], book: AddressBook) -> str:
     """Function that allows changing the phone number of an existing contact"""
-    name, phone = args
-    contacts[name]
-    contacts[name] = phone
+    name, old_phone, new_phone = args
+
+    record = book.find(name)
+    if record is None:
+        raise KeyError
+
+    record.edit_phone(old_phone, new_phone)
     return "Contact updated"
 
 @input_error
-def show_phone(args: list[str], contacts: dict[str, str]) -> str:
+def show_phone(args: list[str], book: AddressBook) -> str:
     """Shows contact details for a specific name"""
     name = args[0]
-    return contacts[name]
+
+    record = book.find(name)
+    if record is None:
+        raise KeyError
+
+    if not record.phones:
+        return "No phones saved for this contact"
+    return "; ".join(p.value for p in record.phones)
+
+
 
 @input_error
-def show_all(args: list[str], contacts: dict[str, str]) -> str:
+def show_all(args: list[str], book: AddressBook) -> str:
     """Function that allows showing all saved contacts"""
-    if not contacts:
-        return "No contacts saved"
+    return str(book)
 
-    lines = [f"{name}: {phone}" for name, phone in contacts.items()]
-    return "\n".join(lines)
 
 def main() -> None:
     """Starts the assistant bot and manages the command processing loop"""
-    contacts: dict[str, str] = {}
+    book = AddressBook()
 
     print("Welcome to the assistant bot!")
     while True:
@@ -69,13 +88,13 @@ def main() -> None:
         elif command == "hello":
             print("How can I help you?")
         elif command == "add":
-            print(add_contact(args, contacts))
+            print(add_contact(args, book))
         elif command == "change":
-            print(change_contact(args, contacts))
+            print(change_contact(args, book))
         elif command == "phone":
-            print(show_phone(args, contacts))
+            print(show_phone(args, book))
         elif command == "all":
-            print(show_all(args, contacts))
+            print(show_all(args, book))
         elif command == "":
             continue
         else:
