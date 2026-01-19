@@ -27,27 +27,25 @@ class Record:
         self.name = Name(name)
         self.phones: list[Phone] = []
 
-    def add_phone(self, phone: str) -> None:
-        self.phones.append(Phone(phone))
-
-    def remove_phone(self, phone: str) -> None:
-        for p in self.phones:
-            if p.value == phone:
-                self.phones.remove(p)
-                return
-
-    def edit_phone(self, old_phone: str, new_phone: str) -> None:
-        for idx, p in enumerate(self.phones):
-            if p.value == old_phone:
-                self.phones[idx] = Phone(new_phone)
-                return
-        raise ValueError("Old phone number not found.")
-
     def find_phone(self, phone: str) -> Phone | None:
         for p in self.phones:
             if p.value == phone:
                 return p
         return None
+        
+    def add_phone(self, phone: str) -> None:
+        self.phones.append(Phone(phone))
+
+    def remove_phone(self, phone: str) -> None:
+        found_phone = self.find_phone(phone)
+        if found_phone:
+            self.phones.remove(found_phone)
+
+    def edit_phone(self, old_phone: str, new_phone: str) -> None:
+        found_phone = self.find_phone(old_phone)
+        if not found_phone:
+            raise ValueError("Old phone number not found.")
+        self.phones[self.phones.index(found_phone)] = Phone(new_phone)
 
     def __str__(self) -> str:
         phones_str = "; ".join(p.value for p in self.phones)
